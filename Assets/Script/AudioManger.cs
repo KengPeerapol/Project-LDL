@@ -103,23 +103,32 @@ public class AudioManger : MonoBehaviour
            }
        }
    }
-   private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-   {
-       if (instance != this) return;
-       if (SFXSource != null) SFXSource.Stop();
-       if (enemyHurtSource != null) enemyHurtSource.Stop();
-       ForceStopAlert();
-       if (SFXSource != null) SFXSource.ignoreListenerPause = true;
-       if (musicSource == null) return;
-       AudioClip clipToPlay = (scene.name == "MainMenu" || scene.name == "LevelSelect") ? menuBackground : background;
-       if (clipToPlay != null && (musicSource.clip != clipToPlay || !musicSource.isPlaying))
-       {
-           musicSource.clip = clipToPlay;
-           musicSource.loop = true;
-           musicSource.Play();
-       }
-   }
-   public void PlayAlert()
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (instance != this) return;
+        if (SFXSource != null) SFXSource.Stop();
+        if (enemyHurtSource != null) enemyHurtSource.Stop();
+        ForceStopAlert();
+        if (SFXSource != null) SFXSource.ignoreListenerPause = true;
+        if (musicSource == null) return;
+
+        // ⭐ หากเป็นฉาก Cutscene ให้หยุดเล่นเพลง BGM เพื่อให้ได้ยินเฉพาะเสียงวิดีโอ
+        if (scene.name.Contains("Cutscene") || scene.name == "CutsceneLevel1")
+        {
+            StopMusic();
+            return;
+        }
+
+        // สลับเล่นเพลง MainMenu / LevelSelect / InGame ตามปกติ
+        AudioClip clipToPlay = (scene.name == "MainMenu" || scene.name == "LevelSelect") ? menuBackground : background;
+        if (clipToPlay != null && (musicSource.clip != clipToPlay || !musicSource.isPlaying))
+        {
+            musicSource.clip = clipToPlay;
+            musicSource.loop = true;
+            musicSource.Play();
+        }
+    }
+    public void PlayAlert()
    {
        activeAlertCount++;
        if (Alert == null || alertSource == null) return;

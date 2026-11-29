@@ -148,15 +148,15 @@ public class StarResultManager : MonoBehaviour
 
         if (scoreSummaryText != null)
         {
-            string statusIcon = condScore ? "Successful" : "Fail";
-            scoreSummaryText.text = $"Score: {currentScore} / {targetScore}  ({statusIcon})";
+            string statusIcon = condScore ? "" : "";
+            scoreSummaryText.text = $"Score: {currentScore} / {targetScore}  {statusIcon}";
             scoreSummaryText.color = condScore ? textPassColor : textFailColor;
         }
 
         if (escapeSummaryText != null)
         {
-            string statusIcon = condEscape ? "Successful" : "";
-            escapeSummaryText.text = $"Escaped: {escapedCount} / {maxEscapes}  ({statusIcon})";
+            string statusIcon = condEscape ? "" : "";
+            escapeSummaryText.text = $"Escaped: {escapedCount} / {maxEscapes}  {statusIcon}";
             escapeSummaryText.color = condEscape ? textPassColor : textFailColor;
         }
 

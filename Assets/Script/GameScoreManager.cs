@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Video;
 using TMPro;
 
 public class GameScoreManager : MonoBehaviour
@@ -12,42 +13,39 @@ public class GameScoreManager : MonoBehaviour
     public int currentScore = 0;
 
     [Header("Point Bar Stepping Settings (การเพิ่มทีละขั้น)")]
-    [Tooltip("⭐ ติ๊กถูก = ให้หลอดคะแนนขยับทีละสเต็ป (เช่น ทีละ 20% ให้ตรงกับ 5 ช่องของ ldl-bar)")]
     public bool snapToSteps = true;
-
-    [Range(1, 50)]
-    [Tooltip("ขนาดของแต่ละสเต็ปเป็นเปอร์เซ็นต์ (ค่าเริ่มต้น 20% = 5 ช่อง)")]
-    public int stepPercent = 20;
+    [Range(1, 50)] public int stepPercent = 20;
 
     [Header("References (ตัวละครและเส้นชัย)")]
     public Transform player;
     public Transform finishLine;
 
     [Header("--- UI Point Bar (หลอดคะแนนใต้ตัว Player) ---")]
-    [Tooltip("ข้อความกำกับใต้หลอดคะแนน (เช่น point bar)")]
     public TextMeshProUGUI scoreText;
     public Color scorePendingColor = Color.white;
     public Color scoreCompletedColor = Color.green;
-
-    [Tooltip("หลอดคะแนนแบบ Slider")]
     public Slider scoreSlider;
-
-    [Tooltip("หลอดคะแนนแบบ Image Filled")]
     public Image scoreBarFill;
-
-    [Tooltip("SpriteRenderer ของ ldl-bar ใต้ตัว Player (ถ้ามี)")]
     public SpriteRenderer playerLdlBarSprite;
 
     [Header("--- UI Distance Bar (หลอดระยะทางบนกลางจอ) ---")]
     public TextMeshProUGUI distanceText;
     public Slider distanceSlider;
 
+    [Header("--- End Level Cutscene (คัทซีนจบด่าน) ---")]
+    [Tooltip("Panel หน้าต่างวิดีโอคัทซีนจบด่าน")]
+    public GameObject endCutscenePanel;
+    [Tooltip("VideoPlayer สำหรับเล่นคลิปจบด่าน")]
+    public VideoPlayer endVideoPlayer;
+    [Tooltip("RawImage สำหรับแสดงภาพวิดีโอ")]
+    public RawImage endRawImage;
+    [Tooltip("ปุ่มกด SKIP ข้ามวิดีโอ")]
+    public Button endSkipButton;
+
     private float initialDistance = 0f;
     private bool isGameEnded = false;
     private bool hasPlayedTargetSound = false;
     private AudioManger audioManager;
-
-    // Optimized Dirty-Check Cache
     private int lastDisplayedDistance = -1;
 
     private void Awake()
@@ -85,6 +83,12 @@ public class GameScoreManager : MonoBehaviour
             initialDistance = Mathf.Abs(finishLine.position.x - player.position.x);
         }
 
+        // ปิด Panel คัทซีนจบด่านไว้ก่อนในตอนเริ่ม
+        if (endCutscenePanel != null)
+        {
+            endCutscenePanel.SetActive(false);
+        }
+
         UpdateScoreUI();
     }
 
@@ -94,7 +98,6 @@ public class GameScoreManager : MonoBehaviour
         UpdateDistanceUI();
     }
 
-    // ⭐ อัปเดตข้อความระยะทางเฉพาะเมื่อตัวเลขเปลี่ยน ป้องกันการเกิด GC Alloc ทุกเฟรม
     private void UpdateDistanceUI()
     {
         if (player == null || finishLine == null) return;
@@ -130,11 +133,9 @@ public class GameScoreManager : MonoBehaviour
             {
                 audioManager.PlaySFX(audioManager.ScoreReached);
             }
-            Debug.Log("<color=yellow>[Score] แต้มถึงเกณฑ์แล้ว! เล่นเสียงเตือน!</color>");
         }
     }
 
-    // ⭐ คำนวณแบบสเต็ป 20% (Event-Driven ทำงานเฉพาะตอนคะแนนเปลี่ยน)
     private void UpdateScoreUI()
     {
         if (scoreText != null)
@@ -143,27 +144,17 @@ public class GameScoreManager : MonoBehaviour
             scoreText.color = (currentScore >= targetScore) ? scoreCompletedColor : scorePendingColor;
         }
 
-        // 1. คำนวณเปอร์เซ็นต์คะแนนจริง
         int percent = (targetScore > 0) ? (currentScore * 100) / targetScore : 0;
 
-        // 2. ปัดสเต็ปทีละ 20% ด้วย Integer Math (ป้องกันบั๊กทศนิยมเพี้ยน)
         if (snapToSteps && stepPercent > 0)
         {
             percent = (percent / stepPercent) * stepPercent;
         }
 
-        // 3. แปลงค่าเป็นช่วง 0.0f - 1.0f สำหรับ Slider และ Image Fill
         float scoreProgress = Mathf.Clamp01(percent / 100f);
 
-        if (scoreSlider != null)
-        {
-            scoreSlider.value = scoreProgress;
-        }
-
-        if (scoreBarFill != null)
-        {
-            scoreBarFill.fillAmount = scoreProgress;
-        }
+        if (scoreSlider != null) scoreSlider.value = scoreProgress;
+        if (scoreBarFill != null) scoreBarFill.fillAmount = scoreProgress;
     }
 
     public void CheckFinishLine(PlayerControllerTest playerController)
@@ -171,14 +162,8 @@ public class GameScoreManager : MonoBehaviour
         if (isGameEnded) return;
         isGameEnded = true;
 
-        if (distanceText != null)
-        {
-            distanceText.text = "Distance: 0m";
-        }
-        if (distanceSlider != null)
-        {
-            distanceSlider.value = 1f;
-        }
+        if (distanceText != null) distanceText.text = "Distance: 0m";
+        if (distanceSlider != null) distanceSlider.value = 1f;
 
         StartCoroutine(FinishSequenceRoutine(playerController));
     }
@@ -192,9 +177,80 @@ public class GameScoreManager : MonoBehaviour
 
         yield return new WaitForSeconds(0.8f);
 
+        // 1. บันทึกการปลดล็อกด่าน 2
+        PlayerPrefs.SetInt("ReachedLevel", 2);
+        PlayerPrefs.Save();
+
+        // 2. หากมี Cutscene จบด่าน ให้เล่นวิดีโอก่อน
+        if (endCutscenePanel != null && endVideoPlayer != null)
+        {
+            yield return StartCoroutine(PlayEndCutsceneRoutine());
+        }
+
+        // 3. เมื่อคัทซีนเล่นจบ (หรือไม่มีคัทซีน) ให้เปิด StarResultPanel ทันที
         if (StarResultManager.Instance != null)
         {
             StarResultManager.Instance.ShowResult(reachedFinishLine: true);
         }
+    }
+
+    private IEnumerator PlayEndCutsceneRoutine()
+    {
+        bool isSkipped = false;
+
+        // สั่งหยุดเพลงฉากต่อสู้ชั่วคราว
+        if (audioManager != null)
+        {
+            audioManager.StopMusic();
+        }
+
+        // เปิด Panel คัทซีน
+        endCutscenePanel.SetActive(true);
+
+        // ผูก Event ปุ่ม Skip
+        if (endSkipButton != null)
+        {
+            endSkipButton.onClick.RemoveAllListeners();
+            endSkipButton.onClick.AddListener(() => { isSkipped = true; });
+        }
+
+        // เตรียมความพร้อมวิดีโอ
+        endVideoPlayer.playOnAwake = false;
+        endVideoPlayer.Stop();
+        endVideoPlayer.time = 0;
+
+        if (endVideoPlayer.targetTexture == null)
+        {
+            RenderTexture rt = new RenderTexture(1920, 1080, 16);
+            endVideoPlayer.targetTexture = rt;
+        }
+
+        if (endRawImage != null)
+        {
+            endRawImage.texture = endVideoPlayer.targetTexture;
+            endRawImage.color = Color.white;
+        }
+
+        endVideoPlayer.Prepare();
+        while (!endVideoPlayer.isPrepared)
+        {
+            yield return null;
+        }
+
+        endVideoPlayer.Play();
+
+        // รอจนกว่าวิดีโอจะจบ หรือผู้เล่นกด SKIP
+        while (endVideoPlayer.isPlaying && !isSkipped)
+        {
+            yield return null;
+        }
+
+        if (endVideoPlayer.isPlaying)
+        {
+            endVideoPlayer.Stop();
+        }
+
+        // ปิด Panel คัทซีน
+        endCutscenePanel.SetActive(false);
     }
 }

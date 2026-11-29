@@ -9,28 +9,37 @@ public class LevelSelect : MonoBehaviour
     public Button level2Button;
     public Button level3Button;
 
-    [Header("Patient Info Window")]
-    public PatientInfoPanel patientInfoPanel;
+    [Header("Patient Detail Window (Panel 2)")]
+    [Tooltip("ลาก GameObject ของ Panel 2 หรือสคริปต์ PatientDetailPanel มาใส่ช่องนี้")]
+    public PatientDetailPanel patientDetailPanel;
 
     private void Start()
     {
-        int reachedLevel = PlayerPrefs.GetInt("ReachedLevel", 1);
-
-        if (level2Button != null) level2Button.interactable = (reachedLevel >= 2);
-        if (level3Button != null) level3Button.interactable = (reachedLevel >= 3);
-
-        // ผูก Event ให้ปุ่มเลข 1 สั่งเปิดหน้าต่างข้อมูลผู้ป่วย
+        // 1. ปุ่มด่าน 1 เปิดให้กดได้ปกติ
         if (level1Button != null)
         {
+            level1Button.onClick.RemoveAllListeners();
             level1Button.onClick.AddListener(OnLevel1Clicked);
+            level1Button.interactable = true;
+        }
+
+        // 2. ล็อกด่าน 2 และ ด่าน 3 ไม่ให้กดได้ (ปุ่มจะเป็นสีเทา กดไม่ได้)
+        if (level2Button != null)
+        {
+            level2Button.interactable = false;
+        }
+
+        if (level3Button != null)
+        {
+            level3Button.interactable = false;
         }
     }
 
     public void OnLevel1Clicked()
     {
-        if (patientInfoPanel != null)
+        if (patientDetailPanel != null)
         {
-            patientInfoPanel.OpenWindow(0);
+            patientDetailPanel.gameObject.SetActive(true);
         }
         else
         {
@@ -43,11 +52,11 @@ public class LevelSelect : MonoBehaviour
         SceneManager.LoadScene(levelName);
     }
 
-    // เพิ่มฟังก์ชันนี้ลงในคลาส LevelSelect
     public void GoToMainMenu()
     {
-        UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        SceneManager.LoadScene("MainMenu");
     }
+
     public void ResetProgress()
     {
         PlayerPrefs.DeleteKey("ReachedLevel");
