@@ -35,14 +35,12 @@ public class MovementTest : MonoBehaviour
 
     private void Start()
     {
-        // ⭐ หากได้รับความเร็วส่งต่อมาจากตัวก่อนหน้าอยู่แล้ว ให้ใช้ความเร็วนั้นต่อไปเลย ห้ามสุ่มทับ
         if (rb.linearVelocity.sqrMagnitude > 0.1f)
         {
             lastVelocity = rb.linearVelocity;
         }
         else
         {
-            // ถ้าเกิดจาก Spawner ตามปกติ (ยังไม่มีความเร็วเดิม) ให้สุ่มองศาพุ่งใหม่
             float randomAngle = Random.Range(minAngle, maxAngle);
             Vector2 moveDirection = Quaternion.Euler(0f, 0f, randomAngle) * Vector2.left;
 
@@ -55,6 +53,9 @@ public class MovementTest : MonoBehaviour
 
     private void FixedUpdate()
     {
+        // ⭐ หยุดฟิสิกส์ศัตรูถ้าเกมยังไม่เริ่ม
+        if (!GameState.isGameStarted) return;
+
         if (rb.linearVelocity.sqrMagnitude > 0.1f)
         {
             lastVelocity = rb.linearVelocity;
@@ -63,10 +64,12 @@ public class MovementTest : MonoBehaviour
 
     private void Update()
     {
+        // ⭐ หยุดอัปเดตการหมุนถ้าเกมยังไม่เริ่ม
+        if (!GameState.isGameStarted) return;
+
         UpdateRotation();
     }
 
-    // ⭐ ปรับมุมหันหน้าให้ชี้ไปตามทิศทางพุ่งปัจจุบัน
     public void UpdateRotation()
     {
         if (!rotateTowardsDirection) return;
@@ -81,17 +84,18 @@ public class MovementTest : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
+        if (!GameState.isGameStarted) return;
         HandleBounce(collision.gameObject);
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
+        if (!GameState.isGameStarted) return;
         HandleBounce(collision.gameObject);
     }
 
     private void HandleBounce(GameObject target)
     {
-        // 1. เด้งสะท้อนกำแพงบน-ล่าง (Wall)
         if (target.CompareTag(wallTag))
         {
             float normalY = (transform.position.y > target.transform.position.y) ? 1f : -1f;
@@ -99,7 +103,6 @@ public class MovementTest : MonoBehaviour
 
             ReflectVelocity(wallNormal, false);
         }
-        // 2. เด้งสะท้อนเมื่อชนกับ Enemy หรือ Item
         else if (bounceWithEntities && (target.CompareTag("Enemy") || target.CompareTag("Item")))
         {
             float diffY = transform.position.y - target.transform.position.y;
@@ -116,7 +119,6 @@ public class MovementTest : MonoBehaviour
 
         if (isEntityBounce)
         {
-            // บังคับให้แกน X มุ่งไปทางซ้ายเสมอ ห้ามสะท้อนย้อนไปขวา
             reflectDir.x = -Mathf.Abs(reflectDir.x);
 
             if (reflectDir.x > -0.4f)

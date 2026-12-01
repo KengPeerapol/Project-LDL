@@ -17,31 +17,20 @@ public class EnemySpawnTest : MonoBehaviour
     }
 
     [Header("Enemy Prefabs & Spawn Rate (ตั้งค่าศัตรูและโอกาสเกิด)")]
-    [Tooltip("รายการศัตรูที่ต้องการสุ่มเกิด พร้อมค่าน้ำหนักโอกาสเกิด")]
     public EnemySpawnEntry[] enemies;
 
     [Header("Spawn Interval Settings (ความถี่ในการเกิด)")]
-    [Tooltip("เปิดใช้งานการสุ่มช่วงเวลาเกิด (ถ้าปิดจะใช้เวลาคงที่)")]
     public bool useRandomInterval = true;
-
-    [Tooltip("ระยะเวลาเกิดขั้นต่ำ (วินาที)")]
     public float minSpawnInterval = 1.0f;
-
-    [Tooltip("ระยะเวลาเกิดสูงสุด (วินาที)")]
     public float maxSpawnInterval = 2.5f;
-
-    [Tooltip("เกิดตัวแรกทันทีหลังจาก Player บินเข้าจอเสร็จ")]
     public bool spawnImmediately = true;
 
     [Header("Player Reference")]
-    [Tooltip("ลาก Player มาใส่ หรือปล่อยว่างไว้ให้ค้นหาอัตโนมัติได้")]
     public PlayerControllerTest playerController;
 
-    [Header("Gizmos Visual (การแสดงขอบเขตในหน้า Scene)")]
-    [Tooltip("ให้แสดงกรอบพื้นที่เกิดตลอดเวลา แม้ไม่ได้คลิกเลือกตัว Spawner")]
+    [Header("Gizmos Visual")]
     public bool alwaysShowGizmo = true;
     public Color gizmoColor = new Color(0f, 1f, 0.5f, 0.8f);
-    [Tooltip("ความกว้างของแถบแสดงจุดเกิดในหน้า Scene")]
     public float gizmoAreaWidth = 1f;
 
     private float timer;
@@ -76,7 +65,9 @@ public class EnemySpawnTest : MonoBehaviour
 
     private void Update()
     {
-        // รอจนกว่า Player จะบิน Intro เข้าจอเสร็จ และหยุดเกิดเมื่อ Player ตาย/ชนะ
+        // ⭐ ล็อกระบบสปอว์นศัตรูไว้ ห้ามทำงานถ้าเกมยังไม่เริ่ม
+        if (!GameState.isGameStarted) return;
+
         if (playerController != null && !playerController.CanShootAndControl)
         {
             return;
@@ -93,11 +84,10 @@ public class EnemySpawnTest : MonoBehaviour
         if (timer <= 0f)
         {
             SpawnEnemy();
-            timer = GetNextInterval(); // คำนวณเวลารอตัวถัดไป
+            timer = GetNextInterval();
         }
     }
 
-    // ⭐ สุ่มเลือกศัตรูตามค่าน้ำหนักโอกาสเกิด (Weighted Random)
     private void SpawnEnemy()
     {
         GameObject selectedPrefab = GetRandomWeightedEnemy();
@@ -113,7 +103,6 @@ public class EnemySpawnTest : MonoBehaviour
 
     private GameObject GetRandomWeightedEnemy()
     {
-        // 1. รวมผลรวมน้ำหนักทั้งหมด
         int totalWeight = 0;
         foreach (var entry in enemies)
         {
@@ -125,11 +114,9 @@ public class EnemySpawnTest : MonoBehaviour
 
         if (totalWeight <= 0) return null;
 
-        // 2. สุ่มเลขตั้งแต่ 0 ถึง totalWeight
         int randomRoll = Random.Range(0, totalWeight);
         int currentWeightSum = 0;
 
-        // 3. ตรวจสอบว่าตกอยู่ในช่วงของศัตรูตัวไหน
         foreach (var entry in enemies)
         {
             if (entry != null && entry.prefab != null)
@@ -200,17 +187,11 @@ public class EnemySpawnTest : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-        if (alwaysShowGizmo)
-        {
-            DrawSpawnGizmos();
-        }
+        if (alwaysShowGizmo) DrawSpawnGizmos();
     }
 
     private void OnDrawGizmosSelected()
     {
-        if (!alwaysShowGizmo)
-        {
-            DrawSpawnGizmos();
-        }
+        if (!alwaysShowGizmo) DrawSpawnGizmos();
     }
 }

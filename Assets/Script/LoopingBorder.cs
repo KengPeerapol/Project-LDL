@@ -22,7 +22,6 @@ public class LoopingBorder : MonoBehaviour
 
         startPosX = border1.position.x;
 
-        // คำนวณความกว้างจริงของ Sprite แผ่นแรกอัตโนมัติ
         SpriteRenderer sr = border1.GetComponent<SpriteRenderer>();
         if (sr != null && sr.sprite != null)
         {
@@ -33,7 +32,6 @@ public class LoopingBorder : MonoBehaviour
             spriteWidth = 20f;
         }
 
-        // จัดแผ่นที่ 2 ให้ต่อท้ายแผ่นแรกทางขวาพอดี
         if (border2 != null)
         {
             border2.position = new Vector3(startPosX + spriteWidth - seamOffset, border1.position.y, border1.position.z);
@@ -42,20 +40,20 @@ public class LoopingBorder : MonoBehaviour
 
     private void Update()
     {
+        // ⭐ หยุดการเลื่อนขอบฉากถ้าเกมยังไม่เริ่ม
+        if (!GameState.isGameStarted) return;
+
         if (border1 == null || border2 == null) return;
 
-        // เลื่อนทั้ง 2 แผ่นไปทางซ้ายพร้อมกัน
         float moveDistance = scrollSpeed * Time.deltaTime;
         border1.position += Vector3.left * moveDistance;
         border2.position += Vector3.left * moveDistance;
 
-        // เมื่อแผ่นที่ 1 เลื่อนเลยพิกัดเดิมไป 1 ช่วงตัว ให้ย้ายไปต่อท้ายแผ่นที่ 2
         if (border1.position.x <= startPosX - spriteWidth)
         {
             border1.position = new Vector3(border2.position.x + spriteWidth - seamOffset, border1.position.y, border1.position.z);
         }
 
-        // เมื่อแผ่นที่ 2 เลื่อนเลยพิกัดเดิมไป 1 ช่วงตัว ให้ย้ายไปต่อท้ายแผ่นที่ 1
         if (border2.position.x <= startPosX - spriteWidth)
         {
             border2.position = new Vector3(border1.position.x + spriteWidth - seamOffset, border2.position.y, border2.position.z);

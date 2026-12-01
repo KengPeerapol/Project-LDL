@@ -21,6 +21,9 @@ public class FinishLine : MonoBehaviour
 
     private void Update()
     {
+        // ⭐ หยุดการเลื่อนเส้นชัยถ้าเกมยังไม่ได้กดเริ่มผ่านหน้า How To Play
+        if (!GameState.isGameStarted) return;
+
         // เลื่อนเส้นชัยเข้าหาผู้เล่นจากทางขวา
         if (moveLeftWithScene && !hasTriggered)
         {
@@ -30,7 +33,7 @@ public class FinishLine : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (hasTriggered) return;
+        if (!GameState.isGameStarted || hasTriggered) return;
 
         if (collision.CompareTag("Player"))
         {

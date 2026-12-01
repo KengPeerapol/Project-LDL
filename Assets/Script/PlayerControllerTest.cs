@@ -53,17 +53,19 @@ public class PlayerControllerTest : MonoBehaviour
     private bool isWinning = false;
     private bool isDead = false;
 
-    // ตัวแปรจับสถานะการกดค้าง
     private bool isHoldingInput = false;
     private float lastDamageTime = -999f;
+    private Vector3 targetDestination;
 
-    // ⭐ Property สำหรับให้สคริปต์อื่นเช็กสถานะตัวละคร
-    public bool CanShootAndControl => canControl && !isIntroPlaying && !isWinning && !isDead;
-    private bool IsActive => !isWinning && !isDead && !isIntroPlaying;
+    public bool CanShootAndControl => canControl && !isIntroPlaying && !isWinning && !isDead && GameState.isGameStarted;
+    private bool IsActive => !isWinning && !isDead && !isIntroPlaying && GameState.isGameStarted;
     private bool CanFly => IsActive && canControl;
 
     private void Awake()
     {
+        rb = GetComponent<Rigidbody2D>();
+        targetDestination = transform.position;
+
         GameObject audioObj = GameObject.FindGameObjectWithTag("Audio");
         if (audioObj != null)
         {
@@ -73,8 +75,6 @@ public class PlayerControllerTest : MonoBehaviour
 
     private void Start()
     {
-        rb = GetComponent<Rigidbody2D>();
-
         if (playIntroDash)
         {
             StartCoroutine(IntroDashRoutine());
@@ -90,13 +90,16 @@ public class PlayerControllerTest : MonoBehaviour
         isIntroPlaying = true;
         canControl = false;
 
-        Vector3 targetDestination = transform.position;
+        // วางตัวละครนอกจอด้านซ้ายรอนิ่งๆ
         transform.position = targetDestination + new Vector3(-introSpawnOffsetX, 0f, 0f);
-
         rb.gravityScale = 0f;
         rb.linearVelocity = Vector2.zero;
         transform.rotation = Quaternion.Euler(0f, 0f, baseRotationZ);
 
+        // ⭐ รอนิ่งๆ จนกว่า GameState.isGameStarted จะเป็น true (หน้าจอสว่างเรียบร้อยแล้ว)
+        yield return new WaitUntil(() => GameState.isGameStarted);
+
+        // พุ่งเข้าประจำตำแหน่งในจอ
         while (Vector3.Distance(transform.position, targetDestination) > 0.05f)
         {
             transform.position = Vector3.MoveTowards(transform.position, targetDestination, introDashSpeed * Time.deltaTime);
@@ -119,9 +122,8 @@ public class PlayerControllerTest : MonoBehaviour
 
     private void Update()
     {
-        if (isWinning || isDead || isIntroPlaying) return;
+        if (!GameState.isGameStarted || isWinning || isDead || isIntroPlaying) return;
 
-        // ⭐ ปรับเหลือเฉพาะการกดค้างปุ่ม Spacebar เพียงอย่างเดียวในการบิน
         bool spaceHold = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
         isHoldingInput = spaceHold;
 
@@ -133,6 +135,8 @@ public class PlayerControllerTest : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (!GameState.isGameStarted) return;
+
         if (isWinning)
         {
             rb.linearVelocity = new Vector2(winDashSpeed, 0f);
@@ -169,7 +173,7 @@ public class PlayerControllerTest : MonoBehaviour
 
     private void HandleWallCollision(Collision2D collision)
     {
-        if (isDead || isWinning || isIntroPlaying) return;
+        if (!GameState.isGameStarted || isDead || isWinning || isIntroPlaying) return;
 
         if (collision.gameObject.CompareTag("Wall"))
         {
@@ -246,8 +250,6 @@ public class PlayerControllerTest : MonoBehaviour
         {
             col.enabled = false;
         }
-
-        Debug.Log($"<color=green>[Player] ชนะเกม! กำลังเร่งเครื่องพุ่งหลุดเฟรมด้วยความเร็ว {winDashSpeed}...</color>");
     }
 
     public void TriggerDeath()
@@ -261,19 +263,13 @@ public class PlayerControllerTest : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (!GameState.isGameStarted) return;
+
         if (other.CompareTag("Point"))
         {
             GameScoreManager.Instance.AddScore(20);
 
-            if (audioManager == null)
-            {
-                Debug.LogError("<color=red>[ด่วน] ตัวละครหา Audio Manager ไม่เจอ!</color>");
-            }
-            else if (audioManager.CollectPoint == null)
-            {
-                Debug.LogError("<color=red>[ด่วน] หาไฟล์เสียงไม่เจอ!</color>");
-            }
-            else
+            if (audioManager != null && audioManager.CollectPoint != null)
             {
                 audioManager.PlaySFX(audioManager.CollectPoint);
             }
