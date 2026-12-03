@@ -817,7 +817,8 @@ PlayerSettings:
   webGLCloseOnQuit: 0
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
-  scriptingDefineSymbols: {}
+  scriptingDefineSymbols:
+    Standalone: LEVELPLAY_DEPENDENCIES_INSTALLED;LEVELPLAY_EDM_INSTALLED
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:
@@ -917,11 +918,11 @@ PlayerSettings:
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
   enableDirectStorage: 0
-  cloudProjectId: 4e10a71b-840c-4b88-ba51-1145ddd4873e
+  cloudProjectId: e4ec3c94-cfee-4013-a870-9b594a927c89
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: Project LDL 2026-09-02_23-20-42
-  organizationId: keng12345
+  projectName: Project LDL
+  organizationId: unity_5cd0159120eac9e8ecc0
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}
