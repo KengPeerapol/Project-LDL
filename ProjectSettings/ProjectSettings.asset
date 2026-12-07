@@ -925,10 +925,10 @@ PlayerSettings:
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
   enableDirectStorage: 0
-  cloudProjectId: e4ec3c94-cfee-4013-a870-9b594a927c89
+  cloudProjectId: 24fd33f1-7c4d-4ed8-871c-1fda6660a645
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: Project LDL
+  projectName: Project LDL (1)
   organizationId: unity_5cd0159120eac9e8ecc0
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0

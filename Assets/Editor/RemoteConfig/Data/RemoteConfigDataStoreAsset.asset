@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 469c24fdb3bd6431b92cc1465bd9166b, type: 3}
   m_Name: RemoteConfigDataStoreAsset
   m_EditorClassIdentifier: Unity.RemoteConfig.Editor::Unity.RemoteConfig.Editor.RemoteConfigDataStore
-  _rsKeyList: "[\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\": \"caf3c369-24ea-486b-bdec-5717d8593a32\"\r\n   
-    },\r\n    \"rs\": {\r\n      \"key\": \"IsChristmas\",\r\n      \"type\": \"bool\",\r\n     
+  _rsKeyList: "[\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\": \"d9d51b6b-3c3b-418c-938e-77c7d706e18e\"\r\n   
+    },\r\n    \"rs\": {\r\n      \"key\": \"IsHalloween\",\r\n      \"type\": \"bool\",\r\n     
     \"value\": true\r\n    }\r\n  }\r\n]"
-  _rsLastCachedKeyList: "[\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\": \"caf3c369-24ea-486b-bdec-5717d8593a32\"\r\n   
-    },\r\n    \"rs\": {\r\n      \"key\": \"IsChristmas\",\r\n      \"type\": \"bool\",\r\n     
+  _rsLastCachedKeyList: "[\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\": \"d9d51b6b-3c3b-418c-938e-77c7d706e18e\"\r\n   
+    },\r\n    \"rs\": {\r\n      \"key\": \"IsHalloween\",\r\n      \"type\": \"bool\",\r\n     
     \"value\": true\r\n    }\r\n  }\r\n]"
-  _environments: "[\r\n  {\r\n    \"projectId\": \"e4ec3c94-cfee-4013-a870-9b594a927c89\",\r\n   
-    \"name\": \"production\",\r\n    \"id\": \"b7cb246d-e76a-402b-bbb6-0c30d5b1ea36\",\r\n   
-    \"isDefault\": true,\r\n    \"createdAt\": \"2026-11-30T15:45:00Z\",\r\n    \"updatedAt\":
-    \"2026-11-30T15:45:00Z\"\r\n  }\r\n]"
+  _environments: "[\r\n  {\r\n    \"projectId\": \"24fd33f1-7c4d-4ed8-871c-1fda6660a645\",\r\n   
+    \"name\": \"production\",\r\n    \"id\": \"94395c7d-0486-40b6-a962-dfce60d111e1\",\r\n   
+    \"isDefault\": true,\r\n    \"createdAt\": \"2026-12-07T21:33:50Z\",\r\n    \"updatedAt\":
+    \"2026-12-07T21:33:50Z\"\r\n  }\r\n]"
