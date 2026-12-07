@@ -28,6 +28,9 @@ public class PlayerAttackTest : MonoBehaviour
     [Header("Gun & Aiming Settings")]
     public Transform gunPivot;
     public float gunRotationOffset = -90f;
+    
+    [Header("Mobile Joystick Settings")]
+    public MobileAttackJoystick mobileJoystick;
 
     [Header("Shooting Animation")]
     public Animator gunAnimator;
@@ -362,154 +365,229 @@ public class PlayerAttackTest : MonoBehaviour
         return playerHealthTest != null && playerHealthTest.currentHealth <= 0f;
     }
 
+    
+
+
+    
     private void HandleMouseAiming()
     {
-        if (mainCamera == null || Mouse.current == null) return;
+        if (gunPivot == null) return;
 
-        Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
-        Vector3 mouseWorldPos = mainCamera.ScreenToWorldPoint(mouseScreenPos);
+        Vector2 rawDirection = Vector2.zero;
 
-        Vector2 pivotOrigin = (gunPivot != null) ? (Vector2)gunPivot.position : (Vector2)transform.position;
-        Vector2 rawDirection = (Vector2)mouseWorldPos - pivotOrigin;
-        float targetAngle = Mathf.Atan2(rawDirection.y, rawDirection.x) * Mathf.Rad2Deg;
-
-        targetAngle = Mathf.Clamp(targetAngle, -maxAimAngle, maxAimAngle);
-
-        float rad = targetAngle * Mathf.Deg2Rad;
-        currentAimDirection = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)).normalized;
-
-        if (gunPivot != null)
+        // Mobile Joystick
+        if (mobileJoystick != null &&
+            mobileJoystick.IsHeld &&
+            mobileJoystick.Direction.sqrMagnitude > 0.01f)
         {
-            gunPivot.rotation = Quaternion.Euler(0f, 0f, targetAngle + gunRotationOffset);
+            rawDirection = mobileJoystick.Direction;
         }
+        // PC Mouse
+        else if (mainCamera != null && Mouse.current != null)
+        {
+            Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
+            Vector3 mouseWorldPos = mainCamera.ScreenToWorldPoint(mouseScreenPos);
+
+            rawDirection = (Vector2)mouseWorldPos - (Vector2)gunPivot.position;
+        }
+        else
+        {
+            return;
+        }
+
+        if (rawDirection.sqrMagnitude < 0.001f) return;
+
+        // คำนวณมุมครบ 360 องศา
+        float targetAngle = Mathf.Atan2(
+            rawDirection.y,
+            rawDirection.x
+        ) * Mathf.Rad2Deg;
+
+        currentAimDirection = rawDirection.normalized;
+
+        gunPivot.rotation = Quaternion.Euler(
+            0f,
+            0f,
+            targetAngle + gunRotationOffset
+        );
 
         if (firePoint != null && firePoint.parent != gunPivot)
         {
-            firePoint.position = pivotOrigin + (currentAimDirection * firePointDistance);
+            firePoint.position =
+                (Vector2)gunPivot.position +
+                currentAimDirection * firePointDistance;
         }
     }
-
+    
     private void HandleShootingInput()
     {
-        if (Mouse.current == null) return;
-
-        // ⭐ 1. ระบบยิงปกติ: กดคลิกซ้ายค้าง = ยิงออกมารัวๆ ตามค่า fireRate
-        if (Mouse.current.leftButton.isPressed)
+        
+        // Mobile Joystick
+        bool mobileFire =
+            mobileJoystick != null &&
+            mobileJoystick.IsHeld;
+        
+        // PC Mouse
+        bool mouseFire =
+            Mouse.current != null &&
+            Mouse.current.leftButton.isPressed;
+        
+        if (mobileJoystick != null && mobileJoystick.IsHeld)
+        {
+            Debug.Log(
+                $"Held: {mobileJoystick.IsHeld} | " +
+                $"Direction: {mobileJoystick.Direction} | " +
+                $"MobileFire: {mobileFire}"
+            );
+        }
+        
+        // ยิงปกติได้ทั้ง PC และ Mobile
+        if (mouseFire || mobileFire)
         {
             if (Time.unscaledTime >= nextFireTime)
             {
-                FireBullet(bulletPrefab, normalDamage, 1.0f, normalBulletSpeed, isPiercing: false, bounces: normalBulletBounces);
+                FireBullet(
+                    bulletPrefab,
+                    normalDamage,
+                    1.0f,
+                    normalBulletSpeed,
+                    isPiercing: false,
+                    bounces: normalBulletBounces
+                );
+
                 nextFireTime = Time.unscaledTime + fireRate;
             }
         }
 
-        if (!enableChargeAttack)
+        // ระบบชาร์จยังใช้ Mouse บน PC เท่านั้น
+        if (Mouse.current == null) return;
+
+    if (!enableChargeAttack)
+    {
+        ResetSlowMotion();
+        ResetGunScale();
+        HideTrajectory();
+        isCharging = false;
+        currentChargeTimer = 0f;
+        return;
+    }
+
+    if (Mouse.current == null)
+        return;
+
+    // 2. Charge Attack: Right Mouse Button
+    if (Mouse.current.rightButton.wasPressedThisFrame)
+    {
+        isCharging = true;
+        currentChargeTimer = 0f;
+        hasLoggedFullCharge = false;
+
+        if (chargeSound != null &&
+            chargeAudioSource != null &&
+            ActiveCooldownTimer <= 0f)
         {
-            ResetSlowMotion();
-            ResetGunScale();
-            HideTrajectory();
-            isCharging = false;
-            currentChargeTimer = 0f;
-            return;
-        }
-
-        // ⭐ 2. ระบบชาร์จยิง: กดคลิกขวาค้างเพื่อเริ่มชาร์จ
-        if (Mouse.current.rightButton.wasPressedThisFrame)
-        {
-            isCharging = true;
-            currentChargeTimer = 0f;
-            hasLoggedFullCharge = false;
-
-            if (chargeSound != null && chargeAudioSource != null && ActiveCooldownTimer <= 0f)
-            {
-                chargeAudioSource.clip = chargeSound;
-                chargeAudioSource.volume = chargeSoundVolume;
-                chargeAudioSource.pitch = 0.8f;
-                chargeAudioSource.Play();
-            }
-        }
-
-        // ระหว่างกดคลิกขวาค้าง
-        if (Mouse.current.rightButton.isPressed && isCharging)
-        {
-            currentChargeTimer += Time.unscaledDeltaTime;
-
-            if (chargeAudioSource != null && chargeAudioSource.isPlaying)
-            {
-                float chargePercent = Mathf.Clamp01(currentChargeTimer / chargeTimeRequired);
-                chargeAudioSource.pitch = Mathf.Lerp(0.8f, 1.5f, chargePercent);
-            }
-
-            if (enableSlowMotion && currentChargeTimer >= slowMotionDelay)
-            {
-                if (!isSlowMoActive && ActiveCooldownTimer <= 0f)
-                {
-                    ApplySlowMotion(true);
-                    maxAimAngle = 60f;
-                }
-                else if (isSlowMoActive && ActiveCooldownTimer > 0f)
-                {
-                    ResetSlowMotion();
-                }
-            }
-
-            if (currentChargeTimer >= chargeTimeRequired && !hasLoggedFullCharge)
-            {
-                hasLoggedFullCharge = true;
-                if (ActiveCooldownTimer <= 0f)
-                {
-                    Debug.Log("<color=cyan>[Charged Shot] ชาร์จเต็ม 100%! ปล่อยคลิกขวาเพื่อยิง</color>");
-                }
-                else
-                {
-                    Debug.LogWarning($"<color=orange>[Charged Shot] ชาร์จเต็ม แต่ติดคูลดาวน์! เหลือ {ActiveCooldownTimer:F1} วิ</color>");
-                }
-            }
-        }
-
-        // เมื่อปล่อยคลิกขวา
-        if (Mouse.current.rightButton.wasReleasedThisFrame && isCharging)
-        {
-            StopChargeSound();
-
-            ResetSlowMotion();
-            HideTrajectory();
-            isCharging = false;
-            maxAimAngle = 360f;
-
-            if (currentChargeTimer >= chargeTimeRequired)
-            {
-                if (ActiveCooldownTimer <= 0f)
-                {
-                    if (chargeMode == ChargeMode.Projectile)
-                    {
-                        GameObject spawnPrefab = (chargedBulletPrefab != null) ? chargedBulletPrefab : bulletPrefab;
-                        FireBullet(spawnPrefab, chargedDamage, chargedBulletScale, chargedBulletSpeed, isPiercing: true, bounces: chargedBulletBounces);
-                        projectileCooldownTimer = projectileChargeCooldown;
-                        Debug.Log($"<color=red>[Charged Shot] ยิงกระสุนชาร์จ! (CD: {projectileChargeCooldown}s)</color>");
-                    }
-                    else if (chargeMode == ChargeMode.LaserBeam)
-                    {
-                        FireLaserBeam();
-                        laserCooldownTimer = laserChargeCooldown;
-                        Debug.Log($"<color=red>[Charged Shot] ยิงเลเซอร์สะท้อน! (CD: {laserChargeCooldown}s)</color>");
-                    }
-                }
-                else
-                {
-                    Debug.LogWarning("[Charged Shot] โหมดนี้ติดคูลดาวน์ ไม่สามารถปล่อยท่าชาร์จได้");
-                }
-            }
-            else
-            {
-                Debug.Log("[Charged Shot] ยกเลิกการชาร์จ (ปล่อยก่อนชาร์จเต็ม)");
-            }
-
-            currentChargeTimer = 0f;
-            hasLoggedFullCharge = false;
+            chargeAudioSource.clip = chargeSound;
+            chargeAudioSource.volume = chargeSoundVolume;
+            chargeAudioSource.pitch = 0.8f;
+            chargeAudioSource.Play();
         }
     }
 
+    // 3. Charging
+    if (Mouse.current.rightButton.isPressed && isCharging)
+    {
+        currentChargeTimer += Time.unscaledDeltaTime;
+
+        if (chargeAudioSource != null && chargeAudioSource.isPlaying)
+        {
+            float chargePercent =
+                Mathf.Clamp01(currentChargeTimer / chargeTimeRequired);
+
+            chargeAudioSource.pitch =
+                Mathf.Lerp(0.8f, 1.5f, chargePercent);
+        }
+
+        if (enableSlowMotion &&
+            currentChargeTimer >= slowMotionDelay)
+        {
+            if (!isSlowMoActive && ActiveCooldownTimer <= 0f)
+            {
+                ApplySlowMotion(true);
+                maxAimAngle = 60f;
+            }
+            else if (isSlowMoActive && ActiveCooldownTimer > 0f)
+            {
+                ResetSlowMotion();
+            }
+        }
+
+        if (currentChargeTimer >= chargeTimeRequired &&
+            !hasLoggedFullCharge)
+        {
+            hasLoggedFullCharge = true;
+
+            if (ActiveCooldownTimer <= 0f)
+            {
+                Debug.Log(
+                    "<color=cyan>[Charged Shot] ชาร์จเต็ม 100%!</color>"
+                );
+            }
+            else
+            {
+                Debug.LogWarning(
+                    $"[Charged Shot] ติดคูลดาวน์ เหลือ {ActiveCooldownTimer:F1} วิ"
+                );
+            }
+        }
+    }
+
+    // 4. Release Charge
+    if (Mouse.current.rightButton.wasReleasedThisFrame && isCharging)
+    {
+        StopChargeSound();
+
+        ResetSlowMotion();
+        HideTrajectory();
+
+        isCharging = false;
+        maxAimAngle = 360f;
+
+        if (currentChargeTimer >= chargeTimeRequired)
+        {
+            if (ActiveCooldownTimer <= 0f)
+            {
+                if (chargeMode == ChargeMode.Projectile)
+                {
+                    GameObject spawnPrefab =
+                        chargedBulletPrefab != null
+                        ? chargedBulletPrefab
+                        : bulletPrefab;
+
+                    FireBullet(
+                        spawnPrefab,
+                        chargedDamage,
+                        chargedBulletScale,
+                        chargedBulletSpeed,
+                        isPiercing: true,
+                        bounces: chargedBulletBounces
+                    );
+
+                    projectileCooldownTimer = projectileChargeCooldown;
+                }
+                else if (chargeMode == ChargeMode.LaserBeam)
+                {
+                    FireLaserBeam();
+                    laserCooldownTimer = laserChargeCooldown;
+                }
+            }
+        }
+
+        currentChargeTimer = 0f;
+        hasLoggedFullCharge = false;
+    }
+}
+
+    
     private bool TryGetClosestWallHit(Vector2 origin, Vector2 direction, float distance, out RaycastHit2D closestHit)
     {
         int hitCount = Physics2D.Raycast(origin, direction, wallContactFilter, raycastHitsBuffer, distance);

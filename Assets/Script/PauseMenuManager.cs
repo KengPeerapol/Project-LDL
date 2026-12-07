@@ -18,7 +18,10 @@ public class PauseMenuManager : MonoBehaviour
 
     [Tooltip("ลาก GameOverPanel มาใส่ในช่องนี้")]
     public GameObject gameOverPanel;
-
+    
+    //[Header("mobile controll")]
+    //public GameObject controll_butt;
+    
     public static bool isGamePaused = false;
     public static bool isGameOver = false;
 
@@ -32,6 +35,7 @@ public class PauseMenuManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (winPanel != null) winPanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        //if (controll_butt != null) controll_butt.SetActive(false);
 
         if (pauseButtonOnScreen != null)
         {

@@ -55,6 +55,7 @@ public class PlayerControllerTest : MonoBehaviour
 
     // ตัวแปรจับสถานะการกดค้าง
     private bool isHoldingInput = false;
+    private bool isMobileJumpHeld = false;
     private float lastDamageTime = -999f;
 
     // ⭐ Property สำหรับให้สคริปต์อื่นเช็กสถานะตัวละคร
@@ -123,7 +124,7 @@ public class PlayerControllerTest : MonoBehaviour
 
         // ⭐ ปรับเหลือเฉพาะการกดค้างปุ่ม Spacebar เพียงอย่างเดียวในการบิน
         bool spaceHold = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
-        isHoldingInput = spaceHold;
+        isHoldingInput = spaceHold || isMobileJumpHeld;
 
         if (IsActive)
         {
@@ -157,6 +158,11 @@ public class PlayerControllerTest : MonoBehaviour
         }
     }
 
+    public void SetMobileJumpHeld(bool isHeld)
+    {
+        isMobileJumpHeld = isHeld;
+    }
+    
     private void OnCollisionEnter2D(Collision2D collision)
     {
         HandleWallCollision(collision);
@@ -235,6 +241,7 @@ public class PlayerControllerTest : MonoBehaviour
         isWinning = true;
         canControl = false;
         isHoldingInput = false;
+        isMobileJumpHeld = false;
 
         rb.gravityScale = 0f;
         rb.constraints = RigidbodyConstraints2D.FreezeRotation;
@@ -255,6 +262,7 @@ public class PlayerControllerTest : MonoBehaviour
         isDead = true;
         canControl = false;
         isHoldingInput = false;
+        isMobileJumpHeld = false;
         rb.linearVelocity = Vector2.zero;
         rb.gravityScale = 0f;
     }
