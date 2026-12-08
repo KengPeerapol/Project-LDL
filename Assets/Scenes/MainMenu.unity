@@ -1492,9 +1492,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1218225957}
-        m_TargetAssemblyTypeName: AdsSample, Assembly-CSharp
-        m_MethodName: ShowBanderAds
+      - m_Target: {fileID: 2105715303}
+        m_TargetAssemblyTypeName: MainMenu, Assembly-CSharp
+        m_MethodName: GoToShop
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

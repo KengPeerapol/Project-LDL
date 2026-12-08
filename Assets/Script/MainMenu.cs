@@ -7,6 +7,11 @@ public class MainMenu : MonoBehaviour
     [Tooltip("ลาก GameObject ของ Panel Tutorial ใน Hierarchy มาใส่ช่องนี้")]
     public GameObject tutorialPanel;
 
+    public void GoToShop()
+    {
+        SceneManager.LoadScene("IAPWorkshop");
+    }
+
     public void GoToLevelSelect()
     {
         SceneManager.LoadScene("LevelSelect");
